@@ -1,0 +1,263 @@
+---
+import { sanityClient } from "sanity:client";
+import Layout from "../layouts/Layout.astro";
+import { PROPERTIES_QUERY } from "../lib/queries";
+import { summarizeRatings } from "../lib/sanity";
+import StarRating from "../components/StarRating.astro";
+import type { Property } from "../lib/types";
+
+const properties = await sanityClient.fetch<Property[]>(PROPERTIES_QUERY);
+
+const statusLabels: Record<Property["status"], string> = {
+  "to-visit": "To Visit",
+  booked: "Viewing Booked",
+  visited: "Visited",
+  applied: "Applied",
+  rejected: "Rejected",
+  leased: "Leased/Unavailable",
+};
+
+const rows = properties.map((p) => {
+  const { average, count } = summarizeRatings(p.votes);
+  return { property: p, average, count };
+});
+---
+
+<Layout title="Compare Rentals — Rental Potential">
+  <div class="container">
+    <header class="site-header">
+      <div class="site-header-top">
+        <p class="eyebrow">House Hunt — Field Notes</p>
+      </div>
+      <h1>Compare all</h1>
+      <p class="site-header-desc">Tap a column heading to sort.</p>
+      <nav class="top-nav">
+        <a href="/">← Back to cards</a>
+      </nav>
+    </header>
+
+    {
+      rows.length === 0 ? (
+        <p class="empty-state">No houses yet — add one in Sanity Studio.</p>
+      ) : (
+        <>
+          <p class="scroll-hint" aria-hidden="true">
+            Swipe to see more
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </p>
+          <div class="table-scroll">
+          <table data-compare-table>
+            <thead>
+              <tr>
+                <th>Property</th>
+                <th>Status</th>
+                <th data-sort-key="price" tabindex="0">Price</th>
+                <th data-sort-key="bedrooms" tabindex="0">Beds</th>
+                <th data-sort-key="bathrooms" tabindex="0">Baths</th>
+                <th data-sort-key="sqft" tabindex="0">Sqft</th>
+                <th data-sort-key="rating" tabindex="0">Rating</th>
+                <th>Listing</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(({ property, average, count }) => (
+                <tr
+                  data-price={property.price ?? ""}
+                  data-bedrooms={property.bedrooms ?? ""}
+                  data-bathrooms={property.bathrooms ?? ""}
+                  data-sqft={property.sqft ?? ""}
+                  data-rating={average ?? ""}
+                >
+                  <td>
+                    <div class="cell-title">{property.title}</div>
+                    <div class="cell-address">{property.address}</div>
+                  </td>
+                  <td>
+                    <span class={`badge badge-${property.status}`}>
+                      {statusLabels[property.status]}
+                    </span>
+                  </td>
+                  <td>{property.price != null ? `$${property.price.toLocaleString()}` : "—"}</td>
+                  <td>{property.bedrooms ?? "—"}</td>
+                  <td>{property.bathrooms ?? "—"}</td>
+                  <td>{property.sqft != null ? property.sqft.toLocaleString() : "—"}</td>
+                  <td>
+                    {count > 0 ? (
+                      <>
+                        <StarRating average={average ?? 0} size="sm" />
+                        <span class="rating-cell-count">· {count}</span>
+                      </>
+                    ) : (
+                      <span class="rating-cell-empty">Not yet rated</span>
+                    )}
+                  </td>
+                  <td>
+                    <a href={property.listingUrl} target="_blank" rel="noopener noreferrer">
+                      View ↗
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          </div>
+        </>
+      )
+    }
+  </div>
+</Layout>
+
+<script>
+  import { initCompareSort } from "../scripts/compareSort";
+  initCompareSort();
+</script>
+
+<style>
+  .scroll-hint {
+    display: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.3rem;
+    margin: 0 0 0.6rem;
+    font-family: var(--font-label);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-text-muted);
+  }
+
+  /* Only relevant once the viewport is narrower than the table can shrink
+     to (see min-width below) - on wider screens nothing scrolls. */
+  @media (max-width: 740px) {
+    .scroll-hint {
+      display: flex;
+    }
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 2px solid var(--color-ink);
+    /* CSS-only scroll shadows: two solid-color layers that scroll with the
+       content and cover the two shadow layers except at the edge they're
+       tied to, so a shadow only shows where there's more to reveal. */
+    background:
+      linear-gradient(to right, var(--color-surface) 30%, rgba(0, 0, 0, 0)),
+      linear-gradient(to left, var(--color-surface) 30%, rgba(0, 0, 0, 0)) 100% 0,
+      linear-gradient(to right, rgba(23, 21, 26, 0.2), rgba(23, 21, 26, 0)),
+      linear-gradient(to left, rgba(23, 21, 26, 0.2), rgba(23, 21, 26, 0)) 100% 0;
+    background-repeat: no-repeat;
+    background-color: var(--color-surface);
+    background-size: 28px 100%, 28px 100%, 12px 100%, 12px 100%;
+    background-attachment: local, local, scroll, scroll;
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 680px;
+    font-size: 0.9rem;
+  }
+
+  th,
+  td {
+    padding: 0.7rem 0.85rem;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  td {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  td:first-child {
+    font-family: var(--font-body);
+  }
+
+  thead th {
+    background: var(--color-ink);
+    color: var(--color-surface);
+    font-family: var(--font-label);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    position: sticky;
+    top: 0;
+  }
+
+  th[data-sort-key] {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  th[data-sort-key]:hover {
+    color: var(--color-accent);
+  }
+
+  .sort-arrow {
+    color: var(--color-accent);
+    font-weight: 700;
+  }
+
+  tbody tr {
+    border-left: 3px solid transparent;
+    transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease);
+  }
+
+  tbody tr:hover {
+    border-left-color: var(--color-accent);
+    background: var(--color-bg);
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .cell-title {
+    font-family: var(--font-label);
+    font-weight: 700;
+  }
+
+  .cell-address {
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+    font-family: var(--font-body);
+  }
+
+  .rating-cell-count {
+    margin-left: 0.35rem;
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+  }
+
+  .rating-cell-empty {
+    color: var(--color-text-muted);
+    font-family: var(--font-body);
+    font-style: italic;
+    font-size: 0.85rem;
+  }
+
+  td a {
+    font-family: var(--font-label);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 0.78rem;
+    text-decoration: none;
+    border-bottom: 1.5px solid var(--color-accent);
+    padding-bottom: 0.1rem;
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--color-text-muted);
+    padding: 3rem 1rem;
+    font-family: var(--font-label);
+  }
+</style>

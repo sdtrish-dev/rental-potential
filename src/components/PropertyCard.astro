@@ -1,0 +1,710 @@
+---
+import { urlFor, summarizeRatings } from "../lib/sanity";
+import { classifyGroup } from "../lib/grouping";
+import StarRating from "./StarRating.astro";
+import { HOUSEHOLD } from "../lib/household";
+import type { Property } from "../lib/types";
+
+interface Props {
+  property: Property;
+}
+
+const { property } = Astro.props;
+
+const thumbUrl = property.images?.[0]
+  ? urlFor(property.images[0]).width(600).height(450).fit("crop").url()
+  : null;
+
+const { average, count } = summarizeRatings(property.votes);
+const group = classifyGroup(property.status, count);
+
+const statusLabels: Record<Property["status"], string> = {
+  "to-visit": "To Visit",
+  booked: "Viewing Booked",
+  visited: "Visited",
+  applied: "Applied",
+  rejected: "Rejected",
+  leased: "Leased/Unavailable",
+};
+
+const isGone = property.status === "leased";
+const showViewingTime = property.status === "booked" && property.viewingAt;
+
+const facts = [
+  property.bedrooms != null ? `${property.bedrooms} bd` : null,
+  property.bathrooms != null ? `${property.bathrooms} ba` : null,
+  property.sqft != null ? `${property.sqft.toLocaleString()} sqft` : null,
+]
+  .filter(Boolean)
+  .join(" · ");
+
+const priceLabel =
+  property.price != null ? `$${property.price.toLocaleString()}/mo` : null;
+
+const sortedVotes = [...(property.votes ?? [])].sort(
+  (a, b) => new Date(b.votedAt).getTime() - new Date(a.votedAt).getTime()
+);
+
+const galleryImages = (property.images ?? []).map((img) =>
+  urlFor(img).width(900).url()
+);
+---
+
+<details
+  class="card"
+  data-property-id={property._id}
+  data-votes={JSON.stringify(property.votes ?? [])}
+  data-status={property.status}
+  data-group={group}
+  data-rating-avg={average ?? 0}
+  data-rating-count={count}
+>
+  <summary class="card-summary">
+    <div class="card-thumb-wrap">
+      <div class:list={["thumb-frame", { "thumb-frame-gone": isGone }]}>
+        {
+          thumbUrl ? (
+            <img class="card-thumb" src={thumbUrl} alt={property.title} loading="lazy" />
+          ) : (
+            <div class="card-thumb card-thumb-placeholder" aria-hidden="true">
+              <svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 11.5 12 4l8 7.5" />
+                <path d="M6 10v9h12v-9" />
+                <path d="M10 19v-5h4v5" />
+              </svg>
+            </div>
+          )
+        }
+        {
+          isGone && (
+            <svg class="gone-mark" aria-hidden="true" viewBox="0 0 24 24" preserveAspectRatio="none">
+              <line x1="2" y1="2" x2="22" y2="22" stroke-linecap="round" />
+              <line x1="22" y1="2" x2="2" y2="22" stroke-linecap="round" />
+            </svg>
+          )
+        }
+        <span class={`badge badge-${property.status}`}>{statusLabels[property.status]}</span>
+      </div>
+    </div>
+    <div class="card-info">
+      <h2 class="card-heading">{property.address}</h2>
+      <p class="card-subheading">{property.title}</p>
+      {
+        showViewingTime && (
+          <p class="viewing-time" data-viewing-at={property.viewingAt} hidden />
+        )
+      }
+      <p class="card-facts">
+        {priceLabel && <strong>{priceLabel}</strong>}
+        {priceLabel && facts && " · "}
+        {facts}
+      </p>
+      <p class="rating-summary" data-rating-summary>
+        <span data-rating-shown hidden={count === 0}>
+          <StarRating average={average ?? 0} size="md" />
+          <span class="rating-count" data-rating-count>
+            {count} {count === 1 ? "vote" : "votes"}
+          </span>
+        </span>
+        <span class="no-rating" data-no-rating hidden={count > 0}>
+          Not yet rated
+        </span>
+      </p>
+    </div>
+    <svg class="chevron" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  </summary>
+
+  <div class="card-detail">
+    {
+      galleryImages.length > 0 && (
+        <div class="gallery">
+          {galleryImages.map((src) => (
+            <img src={src} alt={property.title} loading="lazy" />
+          ))}
+        </div>
+      )
+    }
+
+    {property.notes && <p class="notes">{property.notes}</p>}
+
+    <a
+      class="listing-link"
+      href={property.listingUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      View Original Listing ↗
+    </a>
+
+    <div class="vote-section">
+      <h3>Rate this place</h3>
+
+      <div class="vote-summary" data-vote-summary hidden>
+        <p
+          class="vote-summary-text"
+          data-vote-summary-text
+          role="status"
+          aria-live="polite"
+        ></p>
+        <button type="button" class="change-vote-btn" data-change-vote-btn>
+          Change rating
+        </button>
+      </div>
+
+      <form class="vote-form" data-vote-form data-property-id={property._id}>
+        <label class="field">
+          <span>Who's rating?</span>
+          <select name="voterName" class="voter-name-input" data-voter-name-input>
+            <option value="">Pick your name</option>
+            {HOUSEHOLD.map((name) => <option value={name}>{name}</option>)}
+          </select>
+        </label>
+
+        <fieldset class="star-rating-input">
+          <legend>Your rating</legend>
+          <div class="star-rating-input-row">
+            {
+              [5, 4, 3, 2, 1].map((n) => (
+                <>
+                  <input
+                    type="radio"
+                    name="rating"
+                    id={`rating-${property._id}-${n}`}
+                    value={n}
+                  />
+                  <label
+                    for={`rating-${property._id}-${n}`}
+                    aria-label={`${n} star${n === 1 ? "" : "s"}`}
+                  >
+                    ★
+                  </label>
+                </>
+              ))
+            }
+          </div>
+        </fieldset>
+
+        <label class="field">
+          <span>Comment <em class="optional">(optional)</em></span>
+          <textarea
+            name="comment"
+            data-comment-input
+            rows="2"
+            maxlength="280"
+            placeholder="Any thoughts?"></textarea>
+        </label>
+
+        <button type="submit" class="submit-vote-btn" data-submit-btn>Submit Rating</button>
+        <p class="vote-status" data-vote-status role="status" aria-live="polite"></p>
+      </form>
+
+      <h4 class="votes-heading">
+        Ratings so far
+        {sortedVotes.length === 0 && <span class="no-votes"> — no ratings yet, be the first!</span>}
+      </h4>
+      <ul class="votes-list" data-votes-list>
+        {
+          sortedVotes.map((v) => (
+            <li class="vote-item" data-key={v._key}>
+              <span class="vote-stars">{"★".repeat(v.rating)}{"☆".repeat(5 - v.rating)}</span>
+              <span class="vote-name">{v.voterName}</span>
+              {v.comment && <span class="vote-comment">{v.comment}</span>}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</details>
+
+<style>
+  .card {
+    background: var(--color-surface);
+    border: 1.5px solid var(--color-ink);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
+  }
+
+  @media (hover: hover) {
+    .card:hover {
+      transform: translate(-4px, -4px);
+      box-shadow: var(--shadow-pop);
+    }
+  }
+
+  .card[open] {
+    box-shadow: var(--shadow-lg);
+  }
+
+  .card[open]:hover {
+    transform: none;
+  }
+
+  .card-summary {
+    list-style: none;
+    cursor: pointer;
+    display: grid;
+    grid-template-columns: 100px 1fr auto;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.85rem;
+  }
+
+  .card-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .card-thumb-wrap {
+    width: 100px;
+  }
+
+  .thumb-frame {
+    position: relative;
+  }
+
+  .card-thumb {
+    width: 100px;
+    height: 84px;
+    object-fit: cover;
+    background: var(--color-bg);
+  }
+
+  .card-thumb-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-muted);
+    border: 1px dashed var(--color-border);
+  }
+
+  .thumb-frame-gone .card-thumb {
+    filter: grayscale(70%);
+    opacity: 0.7;
+  }
+
+  .gone-mark {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--color-down);
+    stroke: currentColor;
+    stroke-width: 2.5;
+    filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.9));
+    pointer-events: none;
+  }
+
+  /* Status badge rides on the photo like a caption tag, not stacked above
+     it - keeps the thumbnail block dense and treats the label as metadata
+     on the image rather than a separate UI chip. */
+  .thumb-frame .badge {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    max-width: 100%;
+    color: var(--color-surface);
+    background: var(--color-text-muted);
+    padding: 0.2rem 0.4rem;
+    font-size: 0.58rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .thumb-frame .badge::before {
+    display: none;
+  }
+
+  .thumb-frame .badge-to-visit {
+    background: var(--color-to-visit);
+  }
+  .thumb-frame .badge-booked {
+    background: var(--color-booked);
+  }
+  .thumb-frame .badge-visited {
+    background: var(--color-visited);
+  }
+  .thumb-frame .badge-applied {
+    background: var(--color-up);
+  }
+  .thumb-frame .badge-rejected {
+    background: var(--color-down);
+  }
+  .thumb-frame .badge-leased {
+    background: var(--color-text-muted);
+  }
+
+  .card-info {
+    min-width: 0;
+  }
+
+  .card-heading {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.2rem;
+    letter-spacing: -0.01em;
+  }
+
+  .card-subheading {
+    margin: 0.15rem 0 0.4rem;
+    color: var(--color-text-muted);
+    font-family: var(--font-label);
+    font-weight: 500;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: wrap;
+  }
+
+  .viewing-time {
+    margin: 0 0 0.3rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--color-booked);
+  }
+
+  .card-facts {
+    margin: 0 0 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+  }
+
+  .card-facts strong {
+    color: var(--color-accent-text);
+  }
+
+  .rating-summary {
+    margin: 0;
+  }
+
+  .rating-summary [data-rating-shown] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /*
+    [hidden] and the rule above both have specificity (0,1,0)+attribute vs
+    class+attribute - without this, the later, more-specific author rule
+    would beat the browser's default [hidden] { display: none }, so the
+    star row would stay visible even while hidden. Same trap as
+    .vote-summary[hidden] below.
+  */
+  .rating-summary [data-rating-shown][hidden] {
+    display: none;
+  }
+
+  .rating-count {
+    font-family: var(--font-label);
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+  }
+
+  .no-rating {
+    font-family: var(--font-label);
+    font-size: 0.78rem;
+    font-style: italic;
+    color: var(--color-text-muted);
+  }
+
+  .chevron {
+    color: var(--color-text-muted);
+    transition: transform 0.18s var(--ease);
+    align-self: start;
+    margin-top: 0.3rem;
+  }
+
+  .card[open] .chevron {
+    transform: rotate(180deg);
+  }
+
+  .card-detail {
+    padding: 0 1.1rem 1.4rem;
+    border-top: 1.5px solid var(--color-ink);
+    padding-top: 1.1rem;
+  }
+
+  .gallery {
+    display: flex;
+    gap: 0.6rem;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.9rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .gallery img {
+    height: 170px;
+    width: auto;
+    border: 1.5px solid var(--color-ink);
+    flex: 0 0 auto;
+    transition: transform 0.18s var(--ease);
+  }
+
+  @media (hover: hover) {
+    .gallery img:hover {
+      transform: scale(1.03);
+    }
+  }
+
+  .notes {
+    border-left: 3px solid var(--color-accent);
+    padding: 0.15rem 0 0.15rem 0.9rem;
+    margin: 0 0 1rem;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1rem;
+    color: var(--color-text);
+    white-space: pre-wrap;
+  }
+
+  .listing-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 1.5rem;
+    background: transparent;
+    color: var(--color-ink);
+    border: 1.5px solid var(--color-ink);
+    font-family: var(--font-label);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    text-decoration: none;
+    padding: 0.65rem 1rem;
+    font-size: 0.8rem;
+    transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
+  }
+
+  .listing-link:hover {
+    background: var(--color-ink);
+    color: var(--color-surface);
+  }
+
+  .vote-section {
+    border-top: 1px dashed var(--color-border);
+    padding-top: 1.25rem;
+  }
+
+  .vote-section h3 {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.1rem;
+  }
+
+  .vote-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    padding: 0.8rem 0.95rem;
+    margin-bottom: 0.85rem;
+  }
+
+  /*
+    [hidden] and .vote-summary both have specificity (0,1,0) - as a genuine
+    tie, the later-cascading author rule (this file's own .vote-summary)
+    beats the browser's default [hidden] { display: none }, so without this
+    override the summary would always render regardless of the attribute.
+  */
+  .vote-summary[hidden] {
+    display: none;
+  }
+
+  .vote-summary-text {
+    margin: 0;
+    font-size: 0.9rem;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .change-vote-btn {
+    flex: 0 0 auto;
+    background: var(--color-surface);
+    border: 1.5px solid var(--color-ink);
+    padding: 0.5rem 0.9rem;
+    font-family: var(--font-label);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 0.72rem;
+    color: var(--color-text);
+    min-height: 40px;
+    transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
+  }
+
+  .change-vote-btn:hover {
+    background: var(--color-ink);
+    color: var(--color-surface);
+  }
+
+  .field {
+    display: block;
+    margin-bottom: 0.7rem;
+    font-family: var(--font-label);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .field span {
+    display: block;
+    margin-bottom: 0.3rem;
+  }
+
+  .optional {
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--color-text-muted);
+    font-style: normal;
+  }
+
+  .field input,
+  .field select,
+  .field textarea {
+    width: 100%;
+    font-size: 1rem;
+    font-weight: 400;
+    padding: 0.6rem 0.7rem;
+    border-radius: var(--radius);
+    border: 1.5px solid var(--color-border);
+    background: var(--color-surface);
+    font-family: var(--font-body);
+    resize: vertical;
+    transition: border-color 0.15s var(--ease);
+  }
+
+  .field input:focus,
+  .field select:focus,
+  .field textarea:focus {
+    outline: none;
+    border-color: var(--color-accent-text);
+  }
+
+  .star-rating-input {
+    border: 1.5px solid var(--color-border);
+    padding: 0.7rem 0.8rem 0.8rem;
+    margin: 0 0 0.8rem;
+  }
+
+  .star-rating-input legend {
+    padding: 0 0.3rem 0 0;
+    font-family: var(--font-label);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  /* Classic CSS-only star widget: inputs sit in reverse DOM order (5..1)
+     but display left-to-right via row-reverse, so the "~" sibling
+     combinator (which only reaches later siblings) can light up every
+     star at or below the checked/hovered one. */
+  .star-rating-input-row {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 0.15rem;
+  }
+
+  .star-rating-input-row input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .star-rating-input-row label {
+    cursor: pointer;
+    font-size: 2rem;
+    line-height: 1;
+    padding: 0.15rem;
+    color: var(--color-border);
+    transition: color 0.1s var(--ease);
+  }
+
+  .star-rating-input-row input:checked ~ label,
+  .star-rating-input-row label:hover,
+  .star-rating-input-row label:hover ~ label {
+    color: var(--color-accent-text);
+  }
+
+  .star-rating-input-row input:focus-visible + label {
+    outline: 2.5px solid var(--color-accent-text);
+    outline-offset: 2px;
+  }
+
+  .submit-vote-btn {
+    width: 100%;
+    background: var(--color-ink);
+    color: var(--color-surface);
+    border: 1.5px solid var(--color-ink);
+    font-family: var(--font-label);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.9rem;
+    padding: 0.9rem;
+    min-height: 48px;
+    transition: transform 0.15s var(--ease), box-shadow 0.15s var(--ease), background-color 0.15s var(--ease);
+  }
+
+  @media (hover: hover) {
+    .submit-vote-btn:hover:not(:disabled) {
+      background: var(--color-accent);
+      border-color: var(--color-accent);
+      transform: translate(-3px, -3px);
+      box-shadow: var(--shadow-pop-sm);
+    }
+  }
+
+  .submit-vote-btn:disabled {
+    opacity: 0.6;
+  }
+
+  .vote-status {
+    min-height: 1.2em;
+    font-size: 0.85rem;
+    margin: 0.5rem 0 0;
+  }
+
+  .vote-status[data-state="ok"] {
+    color: var(--color-up);
+  }
+
+  .vote-status[data-state="error"] {
+    color: var(--color-down);
+  }
+
+  .votes-heading {
+    margin: 1.3rem 0 0.2rem;
+    font-family: var(--font-label);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-muted);
+  }
+
+  /*
+    .no-votes, .votes-list, .vote-item, .vote-name, .vote-comment live in
+    global.css, not here - domUpdates.ts rebuilds this list via
+    document.createElement after every vote, and elements created that way
+    never get Astro's scoped-style attribute, so scoped rules here would
+    silently stop applying the moment a vote comes in.
+  */
+</style>

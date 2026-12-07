@@ -1,0 +1,68 @@
+---
+interface Props {
+  average: number;
+  size?: "sm" | "md";
+}
+
+const { average, size = "md" } = Astro.props;
+const pct = Math.max(0, Math.min(100, (average / 5) * 100));
+const label = `${average.toFixed(1)} out of 5 stars`;
+---
+
+<span class:list={["star-rating", `star-rating-${size}`]}>
+  <span
+    class="star-rating-stars"
+    data-star-display
+    style={`--fill: ${pct}%`}
+    role="img"
+    aria-label={label}
+  >
+    <span class="star-rating-track" aria-hidden="true">★★★★★</span>
+    <span class="star-rating-fill" aria-hidden="true">★★★★★</span>
+  </span>
+  <span class="star-rating-value" data-star-value>{average.toFixed(1)}</span>
+</span>
+
+<style>
+  .star-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+  }
+
+  .star-rating-stars {
+    position: relative;
+    display: inline-block;
+    line-height: 1;
+    letter-spacing: 0.08em;
+  }
+
+  .star-rating-track {
+    color: var(--color-border);
+  }
+
+  .star-rating-fill {
+    position: absolute;
+    inset: 0;
+    width: var(--fill);
+    overflow: hidden;
+    white-space: nowrap;
+    color: var(--color-accent-text);
+  }
+
+  .star-rating-value {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--color-accent-text);
+  }
+
+  .star-rating-sm .star-rating-stars,
+  .star-rating-sm .star-rating-value {
+    font-size: 0.82rem;
+  }
+
+  .star-rating-md .star-rating-stars,
+  .star-rating-md .star-rating-value {
+    font-size: 1rem;
+  }
+</style>

@@ -1,0 +1,241 @@
+---
+import { sanityClient } from "sanity:client";
+import Layout from "../layouts/Layout.astro";
+import PropertyCard from "../components/PropertyCard.astro";
+import { PROPERTIES_QUERY } from "../lib/queries";
+import { summarizeRatings } from "../lib/sanity";
+import { classifyGroup } from "../lib/grouping";
+import type { Property } from "../lib/types";
+
+const properties = await sanityClient.fetch<Property[]>(PROPERTIES_QUERY);
+
+// Query orders by recency; partitioning preserves that relative order
+// within each group, except Ranked (re-sorted by average rating, highest
+// first) and Viewing Booked (re-sorted soonest-viewing first).
+const unratedProperties: Property[] = [];
+const bookedProperties: Property[] = [];
+const rankedProperties: { property: Property; average: number; count: number }[] = [];
+const rejectedProperties: Property[] = [];
+const goneProperties: Property[] = [];
+
+for (const property of properties) {
+  const { average, count } = summarizeRatings(property.votes);
+  const group = classifyGroup(property.status, count);
+  if (group === "booked") bookedProperties.push(property);
+  else if (group === "rejected") rejectedProperties.push(property);
+  else if (group === "gone") goneProperties.push(property);
+  else if (group === "unrated") unratedProperties.push(property);
+  else rankedProperties.push({ property, average: average ?? 0, count });
+}
+
+rankedProperties.sort((a, b) => b.average - a.average || b.count - a.count);
+bookedProperties.sort(
+  (a, b) =>
+    new Date(a.viewingAt ?? 0).getTime() - new Date(b.viewingAt ?? 0).getTime()
+);
+---
+
+<Layout title="Rental Potential">
+  <div class="container">
+    <header class="site-header">
+      <div class="site-header-top">
+        <p class="eyebrow">House Hunt — Field Notes</p>
+        <p class="live-tag"><span class="live-dot" aria-hidden="true"></span>Live votes</p>
+      </div>
+      <h1>Rental Potential</h1>
+      <p class="site-header-desc">Tap a place to see photos, notes, and rate it 1–5 stars.</p>
+      {properties.length > 0 && (
+        <nav class="top-nav">
+          <a href="/compare">Compare all →</a>
+        </nav>
+      )}
+    </header>
+
+    {
+      properties.length === 0 ? (
+        <p class="empty-state">
+          No houses yet — add one in Sanity Studio to get started.
+        </p>
+      ) : (
+        <>
+          <section
+            class="vote-group vote-group-unrated"
+            data-group-section="unrated"
+            hidden={unratedProperties.length === 0}
+          >
+            <div class="vote-group-heading">
+              <span class="group-index" aria-hidden="true">01</span>
+              <div class="group-heading-text">
+                <h2>Not Yet Rated</h2>
+                <p>No votes yet — rate these first</p>
+              </div>
+            </div>
+            <div class="grid" data-group-grid="unrated">
+              {unratedProperties.map((property) => (
+                <PropertyCard property={property} />
+              ))}
+            </div>
+          </section>
+
+          <section
+            class="vote-group vote-group-booked"
+            data-group-section="booked"
+            hidden={bookedProperties.length === 0}
+          >
+            <div class="vote-group-heading">
+              <span class="group-index" aria-hidden="true">02</span>
+              <div class="group-heading-text">
+                <h2>Viewing Booked</h2>
+                <p>Scheduled visits, coming up</p>
+              </div>
+            </div>
+            <div class="grid" data-group-grid="booked">
+              {bookedProperties.map((property) => (
+                <PropertyCard property={property} />
+              ))}
+            </div>
+          </section>
+
+          <section
+            class="vote-group vote-group-ranked"
+            data-group-section="ranked"
+            hidden={rankedProperties.length === 0}
+          >
+            <div class="vote-group-heading">
+              <span class="group-index" aria-hidden="true">03</span>
+              <div class="group-heading-text">
+                <h2>Ranked</h2>
+                <p>Sorted by average rating, highest first</p>
+              </div>
+            </div>
+            <div class="grid" data-group-grid="ranked">
+              {rankedProperties.map(({ property }) => (
+                <PropertyCard property={property} />
+              ))}
+            </div>
+          </section>
+
+          <section
+            class="vote-group vote-group-rejected"
+            data-group-section="rejected"
+            hidden={rejectedProperties.length === 0}
+          >
+            <div class="vote-group-heading">
+              <span class="group-index" aria-hidden="true">04</span>
+              <div class="group-heading-text">
+                <h2>Rejected</h2>
+                <p>Ruled out</p>
+              </div>
+            </div>
+            <div class="grid" data-group-grid="rejected">
+              {rejectedProperties.map((property) => (
+                <PropertyCard property={property} />
+              ))}
+            </div>
+          </section>
+
+          <section
+            class="vote-group vote-group-gone"
+            data-group-section="gone"
+            hidden={goneProperties.length === 0}
+          >
+            <div class="vote-group-heading">
+              <span class="group-index" aria-hidden="true">05</span>
+              <div class="group-heading-text">
+                <h2>No Longer Available</h2>
+                <p>Leased or otherwise off the market before we got a look</p>
+              </div>
+            </div>
+            <div class="grid" data-group-grid="gone">
+              {goneProperties.map((property) => (
+                <PropertyCard property={property} />
+              ))}
+            </div>
+          </section>
+        </>
+      )
+    }
+  </div>
+</Layout>
+
+<script>
+  import { initVoting } from "../scripts/vote";
+  import { initLiveVotes } from "../scripts/live";
+  import { initViewingTimes } from "../scripts/viewingTime";
+  initViewingTimes();
+  // Await so prefill (name -> existing vote lookup) reads fresh data,
+  // not whatever was baked in at the last build.
+  await initLiveVotes();
+  initVoting();
+</script>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.1rem;
+  }
+
+  .vote-group:not([hidden]) ~ .vote-group:not([hidden]) {
+    margin-top: 3rem;
+  }
+
+  .vote-group-heading {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.9rem;
+    margin: 0 0 1.1rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 2px solid var(--color-ink);
+  }
+
+  .group-index {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-accent-text);
+    line-height: 1;
+    padding-bottom: 0.15rem;
+  }
+
+  .vote-group-heading h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.55rem;
+    letter-spacing: -0.01em;
+  }
+
+  .vote-group-heading p {
+    margin: 0.15rem 0 0;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+  }
+
+  .vote-group-rejected .grid {
+    opacity: 0.85;
+  }
+
+  .vote-group-gone .grid {
+    opacity: 0.7;
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--color-text-muted);
+    padding: 3rem 1rem;
+    font-family: var(--font-label);
+  }
+
+  @media (min-width: 640px) {
+    .grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 980px) {
+    .grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+</style>
