@@ -19,3 +19,8 @@ run_worker_first = true
 # 08:00 UTC = 3–4 a.m. in eastern North America.
 [triggers]
 crons = ["0 8 * * *"]
+
+# Cloudflare's builds for pull-request branches run `wrangler preview` (beta),
+# which refuses to run without this block. Empty = default preview settings.
+# Previews don't run cron triggers, so the nightly reset only runs in production.
+[previews]
