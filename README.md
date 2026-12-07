@@ -88,7 +88,7 @@ studio/              Standalone Sanity Studio (schema: property, vote)
 
 ## Run your own
 
-You'll need Node 22.18 or newer (the seed script is TypeScript run directly by Node), a free
+You'll need Node 22.23.4 or newer (Astro 7 requires it; `.nvmrc` pins Node 24, which Cloudflare's build also reads), a free
 [Sanity](https://www.sanity.io) account and a free Cloudflare account.
 
 ### 1. Install
