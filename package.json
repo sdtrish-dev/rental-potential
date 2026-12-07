@@ -1,0 +1,28 @@
+{
+  "name": "rental-potential",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "worker:dev": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy",
+    "seed": "node --env-file=.dev.vars seed/seed.ts",
+    "check:worker": "tsc -p worker/tsconfig.json"
+  },
+  "dependencies": {
+    "astro": "^5.1.0",
+    "@sanity/astro": "^3.2.0",
+    "@sanity/client": "^7.14.0",
+    "@sanity/image-url": "^1.1.0",
+    "groq": "^3.83.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250109.0",
+    "typescript": "^5.7.3",
+    "wrangler": "^3.99.0"
+  }
+}

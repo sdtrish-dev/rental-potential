@@ -1,0 +1,24 @@
+# build output
+dist/
+.astro/
+
+# dependencies
+node_modules/
+
+# env
+.env
+.env.production
+.dev.vars
+
+# editor/os
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+
+# wrangler
+.wrangler/
+
+# sanity studio
+studio/node_modules/
+studio/dist/
+studio/.sanity/
