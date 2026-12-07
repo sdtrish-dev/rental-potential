@@ -1,0 +1,21 @@
+name = "rental-potential"
+main = "worker/index.ts"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+# Keep the variables set in the Cloudflare dashboard on every deploy. Without
+# this, `wrangler deploy` replaces them with the [vars] in this file (there are
+# none), which wipes plain-text vars like DEMO_PIN. Secrets survive either way.
+keep_vars = true
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+# Without this, Cloudflare serves any matching static file (e.g. dist/index.html)
+# directly and never invokes the Worker — bypassing the PIN gate below entirely.
+run_worker_first = true
+
+# Nightly demo reset (worker/index.ts → scheduled). Does nothing unless
+# DEMO_PIN is set, so it's harmless on a real household deployment.
+# 08:00 UTC = 3–4 a.m. in eastern North America.
+[triggers]
+crons = ["0 8 * * *"]

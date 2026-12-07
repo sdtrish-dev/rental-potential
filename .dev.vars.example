@@ -1,0 +1,17 @@
+# For local testing of worker/index.ts via `npm run worker:dev`
+# (wrangler dev reads .dev.vars, not .env). Copy to `.dev.vars` and fill in.
+# `npm run seed` reads this file too.
+PUBLIC_SANITY_PROJECT_ID=your_project_id
+PUBLIC_SANITY_DATASET=demo
+SANITY_API_WRITE_TOKEN=your_write_token_with_editor_access
+
+# Signs the login cookie. Any long random string, e.g. `openssl rand -base64 32`.
+# Changing it logs everyone out.
+SESSION_SECRET=replace_with_a_long_random_string
+
+# Set ONE of these:
+# AUTH_PIN  = a private household PIN, kept secret.
+# DEMO_PIN  = a public demo PIN, shown on the login page. Also turns on the
+#             nightly vote reset (cron in wrangler.toml).
+AUTH_PIN=your_household_pin
+# DEMO_PIN=2468
