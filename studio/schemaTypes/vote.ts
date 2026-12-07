@@ -1,5 +1,5 @@
 import { defineType, defineField } from "sanity";
-import { UserIcon } from "@sanity/icons";
+import { UserIcon } from "@sanity/icons/User";
 
 const STAR_OPTIONS = [1, 2, 3, 4, 5].map((value) => ({
   title: `${"★".repeat(value)}${"☆".repeat(5 - value)} (${value})`,
