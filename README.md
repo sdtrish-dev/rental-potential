@@ -124,7 +124,7 @@ Copy `.dev.vars.example` to `.dev.vars` (used by `wrangler dev` and `npm run see
 Then load the demo data (optional) and run it:
 
 ```bash
-npm run seed          # 8 made-up houses; safe to re-run (photos go in seed/photos/)
+npm run seed          # 8 made-up houses with photos; safe to re-run
 npm run worker:dev    # build + run the site, login and voting together
 npm run dev           # Astro only: fast, but no login and no voting
 cd studio && npm run dev   # Studio at localhost:3333
@@ -176,4 +176,4 @@ work-hours rule, and it's off unless you opt in with `git config core.hooksPath 
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). The demo photos are from Pexels; see [CREDITS.md](CREDITS.md).

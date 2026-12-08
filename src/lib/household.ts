@@ -7,7 +7,7 @@
  * name would let any visitor post any name for everyone else to see. For a
  * real household, swap these for your own names.
  */
-export const HOUSEHOLD = ["Alex", "Jordan", "Priya"] as const;
+export const HOUSEHOLD = ["Mitch", "Jordan", "Priya"] as const;
 
 export type HouseholdMember = (typeof HOUSEHOLD)[number];
 
