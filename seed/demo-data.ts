@@ -9,7 +9,7 @@ import type { PropertyStatus, RatingValue } from "../src/lib/types.ts";
  * into real timestamps by seed/build.ts, so the demo never looks stale: the
  * seed script and the Worker's nightly reset both rebuild them from today.
  */
-export const TOWN = "Maple Hollow"; // TODO: placeholder until the final town name is picked
+export const TOWN = "Maple Hollow";
 
 export interface DemoVote {
   voter: HouseholdMember;
@@ -39,7 +39,7 @@ export interface DemoProperty {
 export const DEMO_PROPERTIES: DemoProperty[] = [
   {
     id: "property-larkspur-lane",
-    title: "The yellow one with the porch swing",
+    title: "The brick one with the big windows",
     street: "14 Larkspur Lane",
     status: "visited",
     price: 2450,
@@ -48,16 +48,16 @@ export const DEMO_PROPERTIES: DemoProperty[] = [
     sqft: 1380,
     notes:
       "Kitchen is great. Backyard is 90% trampoline (landlord says it stays). Ten-minute walk to the grocery store.",
-    photos: [],
+    photos: ["larkspur.jpg"],
     votes: [
-      { voter: "Alex", rating: 5, comment: "That porch swing. I'm sold.", daysAgo: 4 },
+      { voter: "Mitch", rating: 5, comment: "Those front windows. I'm sold.", daysAgo: 4 },
       { voter: "Jordan", rating: 4, comment: "Only one full bath, but everything else is right.", daysAgo: 4 },
       { voter: "Priya", rating: 4, daysAgo: 3 },
     ],
   },
   {
     id: "property-thimbleberry-court",
-    title: "Thimbleberry townhouse",
+    title: "Blue one on Thimbleberry",
     street: "7B Thimbleberry Court",
     status: "applied",
     price: 2195,
@@ -65,17 +65,17 @@ export const DEMO_PROPERTIES: DemoProperty[] = [
     bathrooms: 2,
     sqft: 1120,
     notes:
-      "Applied! Landlord wants two references and proof of income. Parking spot included. Shared wall with a drummer (we asked).",
-    photos: [],
+      "Applied! Landlord wants two references and proof of income. Parking spot included. Next-door neighbour plays the drums (we asked).",
+    photos: ["thimbleberry.jpg"],
     votes: [
-      { voter: "Alex", rating: 4, comment: "Drummer practises afternoons only, apparently.", daysAgo: 6 },
+      { voter: "Mitch", rating: 4, comment: "Drummer practises afternoons only, apparently.", daysAgo: 6 },
       { voter: "Jordan", rating: 5, comment: "Two full baths. No more morning queue.", daysAgo: 6 },
       { voter: "Priya", rating: 3, comment: "Smaller bedrooms than the photos suggest.", daysAgo: 5 },
     ],
   },
   {
     id: "property-old-mill-crescent",
-    title: "Old Mill bungalow",
+    title: "Old Mill one with the red door",
     street: "221 Old Mill Crescent",
     status: "booked",
     viewingInDays: 3,
@@ -85,7 +85,7 @@ export const DEMO_PROPERTIES: DemoProperty[] = [
     sqft: 1540,
     notes:
       "Viewing booked. Ask about the furnace age, snow clearing, and whether the shed is ours to use.",
-    photos: [],
+    photos: ["old-mill-crescent.jpg"],
     votes: [],
   },
   {
@@ -97,21 +97,21 @@ export const DEMO_PROPERTIES: DemoProperty[] = [
     bedrooms: 3,
     bathrooms: 1,
     sqft: 1290,
-    notes: "Listing photos are all at night, which is suspicious. Worth a look anyway.",
-    photos: [],
+    notes: "Listing only shows the front steps, which is suspicious. Worth a look anyway.",
+    photos: ["quillfeather.jpg"],
     votes: [],
   },
   {
     id: "property-pemberton-row",
-    title: "Pemberton Row loft",
-    street: "3 Pemberton Row, Unit 5",
+    title: "Little blue one on Pemberton",
+    street: "3 Pemberton Row",
     status: "to-visit",
     price: 1975,
     bedrooms: 1,
     bathrooms: 1,
     sqft: 860,
-    notes: "Probably too small, but the exposed brick is very nice. Rated from the listing alone.",
-    photos: [],
+    notes: "Probably too small, but that front garden is very nice. Rated from the listing alone.",
+    photos: ["pemberton.jpg"],
     votes: [
       { voter: "Priya", rating: 3, comment: "Love it, can't fit a desk in it.", daysAgo: 2 },
     ],
@@ -127,16 +127,16 @@ export const DEMO_PROPERTIES: DemoProperty[] = [
     sqft: 2100,
     notes:
       "Huge, finished basement, double garage. Way over budget unless someone wins a raffle.",
-    photos: [],
+    photos: ["bramblewood.jpg"],
     votes: [
-      { voter: "Alex", rating: 3, comment: "Gorgeous. Also our whole budget plus snacks.", daysAgo: 9 },
+      { voter: "Mitch", rating: 3, comment: "Gorgeous. Also our whole budget plus snacks.", daysAgo: 9 },
       { voter: "Jordan", rating: 2, daysAgo: 9 },
       { voter: "Priya", rating: 4, comment: "The basement could be a studio...", daysAgo: 8 },
     ],
   },
   {
     id: "property-kettle-pond-way",
-    title: "Kettle Pond split-level",
+    title: "Orange one on Kettle Pond",
     street: "12 Kettle Pond Way",
     status: "rejected",
     price: 2250,
@@ -145,16 +145,16 @@ export const DEMO_PROPERTIES: DemoProperty[] = [
     sqft: 1310,
     notes:
       "Basement smelled like a damp tent. Landlord described it as 'character'. Hard no.",
-    photos: [],
+    photos: ["kettle-pond.jpg"],
     votes: [
-      { voter: "Alex", rating: 1, comment: "The smell is still with me.", daysAgo: 12 },
+      { voter: "Mitch", rating: 1, comment: "The smell is still with me.", daysAgo: 12 },
       { voter: "Jordan", rating: 2, comment: "Nice yard. Can't live in the yard.", daysAgo: 12 },
       { voter: "Priya", rating: 1, daysAgo: 11 },
     ],
   },
   {
     id: "property-cobblers-bend",
-    title: "Cobbler's Bend cottage",
+    title: "White one on Cobbler's Bend",
     street: "6 Cobbler's Bend",
     status: "leased",
     price: 2100,
@@ -162,7 +162,7 @@ export const DEMO_PROPERTIES: DemoProperty[] = [
     bathrooms: 1,
     sqft: 980,
     notes: "Gone before we could book a viewing. It was very cute. We will not talk about it.",
-    photos: [],
+    photos: ["cobblers.jpg"],
     votes: [
       { voter: "Jordan", rating: 5, comment: "The one that got away.", daysAgo: 15 },
     ],
